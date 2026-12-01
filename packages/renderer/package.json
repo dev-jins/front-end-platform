@@ -14,6 +14,11 @@
             "import": "./src/crash/index.ts",
             "default": "./src/crash/index.ts"
         },
+        "./crash/frame": {
+            "types": "./src/crash/frame.ts",
+            "import": "./src/crash/frame.ts",
+            "default": "./src/crash/frame.ts"
+        },
         "./package.json": "./package.json"
     },
     "nx": {

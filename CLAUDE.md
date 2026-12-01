@@ -12,6 +12,7 @@ Read before changing architecture:
 - `docs/index.html` — Game Front API architecture (session, nextStep flow, response model, variants, errors)
 - `docs/Test Game Front API.md` — the API contract itself, with JSON examples
 - `docs/multi-provider-gateway.html`, `docs/free-dev-infrastructure.html` — gateway and infra proposals
+- `docs/rocket-implementation.html` — how the Rock design was ported into `apps/games/rocket` (skin, scene, limits)
 - `docs/crash-architecture.html` — crash game family next to slots (CrashTransport, gateway stream hub, multi-provider,
   SSE/WebSocket config); `docs/crash-api.md` is Provider A's native crash API
 
@@ -23,7 +24,7 @@ front-end-platform/
 │   ├── lobby          # Vite + React (port 4200) — one build, many lobbies via runtime profile
 │   └── games/
 │       ├── gameone    # Vite + React game client (port 4300) — config, atlases, Spine, adapter
-│       └── crashone   # Vite + React crash game client (port 4310) — launch config picks gateway / direct / mock
+│       └── rocket     # Vite + React crash game "Rocket" (port 4310) — Rock design skin; launch config picks gateway / direct / mock
 ├── packages/
 │   ├── protocol       # Zod schemas + transports: common (`@fep/protocol`) and per game family (`@fep/protocol/slot`)
 │   ├── game-core      # session, fingerprint, nextStep loop, error policy — plain TS (@fep/game-core)
@@ -90,7 +91,7 @@ bun install
 # Development
 bun run serve:lobby             # Lobby (port 4200)
 bun run serve:gameone           # Game One (port 4300)
-bun run serve:crashone          # Crash One (port 4310), dev mock without launch params
+bun run serve:rocket            # Rocket (port 4310), dev mock without launch params
 bun nx serve <PROJECT>
 
 # Build
@@ -125,7 +126,7 @@ Conventional Commits format enforced by commitlint + husky (`commitlint.config.m
 <type>(<scope>): <description>
 ```
 
-- **Scopes:** lobby, gameone, crashone, protocol, game-core, hud, renderer, lobby-kit, i18n, mapper-provider-a, workspace, deps
+- **Scopes:** lobby, gameone, rocket, protocol, game-core, hud, renderer, lobby-kit, i18n, mapper-provider-a, workspace, deps
 - **Types:** feat, fix, chore, docs, refactor, style, ci, perf, test
 - Max subject length: 64 characters
 - New app/package → add its name to `scope-enum`

@@ -8,7 +8,7 @@ export default {
             [
                 "lobby",
                 "gameone",
-                "crashone",
+                "rocket",
                 "protocol",
                 "game-core",
                 "hud",

@@ -55,6 +55,24 @@
             "react": "recommended"
         }
     },
+    "overrides": [
+        {
+            "includes": ["apps/games/rocket/src/**"],
+            "linter": {
+                "rules": {
+                    "nursery": {
+                        "useSortedClasses": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["apps/games/rocket/src/rocket.css"],
+            "linter": {
+                "enabled": false
+            }
+        }
+    ],
     "assist": {
         "actions": {
             "source": {

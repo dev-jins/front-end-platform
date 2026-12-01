@@ -10,7 +10,7 @@
             "path": "./apps/games/gameone"
         },
         {
-            "path": "./apps/games/crashone"
+            "path": "./apps/games/rocket"
         },
         {
             "path": "./packages/protocol"
