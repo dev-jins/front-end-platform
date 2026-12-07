@@ -20,7 +20,7 @@ connectSpinView(session.store, scene); // spin on click, land back on errors
 - `reel-motion.ts` — reel scrolling and stop scheduling (min spin time, left-to-right stops) as plain state; unit tested.
 - `win-lines.ts` — payline → cells (1-based API rows → 0-based, `normal` / `reverse`); unit tested.
 - `slot-scene.ts` — draws the above with Pixi. Placeholder tiles (color + symbol name) until per-game atlases exist.
-  Not unit tested (needs WebGL); check it in the browser with `bun run serve:gameone`.
+  Not unit tested (needs WebGL); no app uses it since gameone became Nyota (its own canvas view, no Pixi).
 
 ## Crash lane view
 
@@ -44,7 +44,7 @@ app.stage.addChild(lane1.view); // lane games: one view per lane, placed by the 
   WebGL).
 
 Pixi scene files (`*-scene.ts`, `scene/`) are excluded from coverage: they need WebGL and are checked in the browser
-(`bun run serve:gameone`, `bun run serve:rocket`). Keep logic out of them so it stays covered.
+(no app uses the slot or crash scenes at the moment). Keep logic out of them so it stays covered.
 
 ```sh
 bun nx test renderer --coverage

@@ -22,7 +22,7 @@ bun install
 bun nx serve <PROJECT_NAME>
 
 e.g bun run serve:lobby      # http://localhost:4200
-e.g bun run serve:gameone    # http://localhost:4300
+e.g bun run serve:nyota    # http://localhost:4300
 
 // Preview a production build
 bun nx preview <PROJECT_NAME>
@@ -122,7 +122,7 @@ We have 2 types of projects:
 apps/
 ├── lobby/              # Vite + React, one codebase for all lobbies (profile resolved at runtime)
 └── games/
-    └── gameone/        # one app per game: config, atlases, Spine, adapter
+    └── nyota/          # one app per game: adapter, view, dev mock
 packages/
 ├── protocol/           # Zod schemas + transports: common (`@fep/protocol`) and per game family (`@fep/protocol/slot`)
 ├── game-core/          # session, fingerprint, nextStep loop, error policy (no React)
@@ -175,7 +175,7 @@ type(scope): short subject   ← 64 chars max
 
 Allowed types: `feat` · `fix` · `chore` · `docs` · `refactor` · `style` · `ci` · `perf` · `test`
 
-Allowed scopes: `lobby` · `gameone` · `protocol` · `game-core` · `hud` · `renderer` · `lobby-kit` · `i18n` · `workspace` ·
+Allowed scopes: `lobby` · `nyota` · `protocol` · `game-core` · `hud` · `renderer` · `lobby-kit` · `i18n` · `workspace` ·
 `deps`
 
 A new app or package adds its name to `scope-enum` in `commitlint.config.mjs`.
@@ -346,7 +346,7 @@ This repository follows the **Trunk-Based Development** workflow. See the
 bun install
 
 bun run serve:lobby      # Lobby (port 4200)
-bun run serve:gameone    # Game One client (port 4300)
+bun run serve:nyota      # Nyota slot client (port 4300)
 ```
 
 ### Running tests

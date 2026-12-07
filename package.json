@@ -4,7 +4,7 @@
     "scripts": {
         "prepare": "husky",
         "serve:lobby": "nx serve lobby",
-        "serve:gameone": "nx serve gameone",
+        "serve:nyota": "nx serve nyota",
         "serve:rocket": "nx serve rocket",
         "mock:mercure": "bun apps/games/rocket/scripts/mercure-stub.mjs",
         "build": "nx run-many -t build",

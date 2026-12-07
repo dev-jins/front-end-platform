@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nyota Implementation Report</title>
+
+<style>
+:root{
+  --bg:#f7f7f5; --surface:#ffffff; --ink:#1b1d21; --ink-2:#555b66; --line:#d9dbe0;
+  --accent:#2f5bd3; --accent-soft:#e6edfc; --ok:#1f8a4c; --ok-soft:#e3f4ea;
+  --warn:#a86300; --warn-soft:#fbf0dc; --bad:#c2352b; --bad-soft:#fbe5e3;
+  --violet:#7a4cc2; --violet-soft:#efe8fa;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121417; --surface:#1b1e23; --ink:#e8eaed; --ink-2:#a2a8b3; --line:#30353d;
+    --accent:#7aa2ff; --accent-soft:#1f2a44; --ok:#5cc98a; --ok-soft:#173022;
+    --warn:#e6a64a; --warn-soft:#352812; --bad:#ff7b70; --bad-soft:#3a1a18;
+    --violet:#b893f5; --violet-soft:#2a2140;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121417; --surface:#1b1e23; --ink:#e8eaed; --ink-2:#a2a8b3; --line:#30353d;
+  --accent:#7aa2ff; --accent-soft:#1f2a44; --ok:#5cc98a; --ok-soft:#173022;
+  --warn:#e6a64a; --warn-soft:#352812; --bad:#ff7b70; --bad-soft:#3a1a18;
+  --violet:#b893f5; --violet-soft:#2a2140;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:32px 16px 80px}
+h1{font-size:28px;margin:0 0 4px}
+h2{font-size:20px;margin:48px 0 6px;padding-top:8px;border-top:1px solid var(--line)}
+h3{font-size:15px;margin:20px 0 6px}
+p.lead{color:var(--ink-2);margin:0 0 20px;max-width:780px}
+p{max-width:820px}
+a{color:var(--accent)}
+code{font-family:var(--mono);font-size:.86em;background:var(--accent-soft);padding:1px 5px;border-radius:4px}
+pre{font-family:var(--mono);font-size:12.5px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;margin:12px 0}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 8px}
+nav a{font-size:13px;text-decoration:none;border:1px solid var(--line);background:var(--surface);padding:4px 10px;border-radius:999px}
+nav a:hover{border-color:var(--accent)}
+.meta{color:var(--ink-2);font-size:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin:12px 0}
+.card ul,.card ol{padding-left:20px;margin:6px 0}
+.card li{margin:4px 0}
+.verdict{border-left:4px solid var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--ink-2);font-size:12.5px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.shots figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.shots img{display:block;width:100%;height:auto}
+.shots figcaption{font-size:12.5px;color:var(--ink-2);padding:6px 10px}
+.shots.phone{grid-template-columns:2fr 1fr}
+@media (max-width:760px){.shots,.shots.phone{grid-template-columns:1fr}}
+.diagram{overflow-x:auto}
+.diagram svg{display:block;width:100%;min-width:760px;height:auto}
+svg text{fill:var(--ink);font:13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+svg .sub{fill:var(--ink-2);font-size:11.5px}
+svg .mono{font-family:var(--mono);font-size:11.5px}
+svg .box{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+svg .box.core{fill:var(--accent-soft);stroke:var(--accent)}
+svg .box.view{fill:var(--ok-soft);stroke:var(--ok)}
+svg .box.scene{fill:var(--violet-soft);stroke:var(--violet)}
+svg .box.dev{fill:var(--warn-soft);stroke:var(--warn)}
+svg .box.ext{stroke-dasharray:5 4}
+svg .edge{stroke:var(--ink-2);stroke-width:1.5;fill:none}
+svg .edge.dash{stroke-dasharray:5 4}
+svg .edge.core{stroke:var(--accent)}
+svg .head{fill:var(--ink-2)}
+svg .head.core{fill:var(--accent)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
+.tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:12px 0}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;margin-right:4px;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.core{background:var(--accent-soft);color:var(--accent)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.scene{background:var(--violet-soft);color:var(--violet)}
+ol.steps{padding-left:22px}
+ol.steps li{margin:6px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Nyota: prototype implementation report</h1>
+<p class="meta">2026-12-06 · app <code>apps/games/nyota</code> (was <code>apps/games/gameone</code>) · source design <code>docs/nyota.html</code> (v40) · not committed yet, staged on <code>main</code></p>
+<p class="lead">The standalone Nyota prototype (<code>docs/nyota.html</code>: one 12.5 MB file with a 1,283-line script, its own maths and demo money, and 28 pictures embedded as base64) is now the slot game client. The project was renamed from <code>gameone</code> to <code>nyota</code>. The round logic is not the prototype's: every spin, cascade step, planet pick, free spin and jackpot box comes from the platform's slot session (<code>@fep/game-core/slot</code>) over the Game API transport. The prototype's maths was kept, but it now runs only as the dev mock behind the same API. This page covers what was built, how the design maps onto the protocol, how the code is laid out, what was left out and why, what went wrong on the way, and how it was checked.</p>
+
+<nav>
+  <a href="#result">Result</a><a href="#rename">Rename</a><a href="#architecture">Architecture</a><a href="#flow">Round flow</a><a href="#mapping">Design → protocol</a><a href="#present">Presenting a step</a><a href="#view">The view</a><a href="#mock">Dev mock</a><a href="#assets">Assets</a><a href="#not-ported">Not ported</a><a href="#differences">Behaviour changes</a><a href="#found">Issues found</a><a href="#verification">Verification</a><a href="#open">Open items</a><a href="#files">Files</a>
+</nav>
+
+<div class="card verdict">
+  <b>Status:</b> working end to end on the dev mock in the browser, at computer and phone sizes. Checked: base spins, cascade chains, the bonus (planet choice and a full free-spins series), the jackpot boxes, the bet fan and row, and the paytable, with 0 console errors or warnings. Every pre-merge target passes for all 10 projects with the Nx cache off: <code>bun nx run-many -t lint test typecheck build --skip-nx-cache</code>, and <code>bun run format:check</code> is clean. Before merge: move to a branch (the work is staged on <code>main</code>), and agree the meaning of <code>winLines.reels</code> vs <code>reels</code> with the backend (see <a href="#present">Presenting a step</a>).
+</div>
+
+<div class="stats">
+  <div class="stat"><b>10 / 10</b><span>projects pass lint, test, typecheck, build</span></div>
+  <div class="stat"><b>15</b><span>nyota tests, all passing (3 adapter, 6 mock, 3 view utils, 3 launch)</span></div>
+  <div class="stat"><b>97% / 95%</b><span>statement / branch coverage of the tested files (floor 80%)</span></div>
+  <div class="stat"><b>160 KB</b><span>JS bundle (52 KB gzip), no Pixi; 13 KB CSS</span></div>
+  <div class="stat"><b>8.9 MB</b><span>pictures, now 27 webp files in <code>public/assets/</code> instead of base64 in the page</span></div>
+  <div class="stat"><b>0</b><span>console errors or warnings in the running game</span></div>
+</div>
+
+<h2 id="result">Result</h2>
+<p>Screenshots from <code>bun run serve:nyota</code> with the dev mock, taken with Playwright. The dev keys 1–3 forced the cascade, bonus and jackpot.</p>
+<div class="shots">
+  <figure><img src="nyota-implementation/wide.jpg" alt="Computer layout at rest: jackpot plaques, engraved frame on velvet, shields and the crowned ruby Spin, the bottom band"><figcaption>Computer layout (1440 × 900 stage): jackpot plaques, engraved frame on purple velvet, Turbo / Spin / Auto, balance · bet chip · win</figcaption></figure>
+  <figure><img src="nyota-implementation/win.jpg" alt="A line win: lightning along the line, gold frames on the winning symbols, the win popup"><figcaption>A cascade step: lightning along each paying line, win frames, the other cells dimmed, the step's win popping up</figcaption></figure>
+  <figure><img src="nyota-implementation/planets.jpg" alt="Choose a planet overlay with four planets and their spins and multipliers"><figcaption>Bonus: choose a planet. The cards come from <code>init.bonusParameters</code></figcaption></figure>
+  <figure><img src="nyota-implementation/freespins.jpg" alt="Free spin 2 of 10 with several winning lines and a ×2 multiplier"><figcaption>Free spin 2 of 10 (emerald planet): the multiplier under the win, BONUS WIN on the meter</figcaption></figure>
+  <figure><img src="nyota-implementation/jackpot.jpg" alt="Choose a box overlay with all four boxes open"><figcaption>Jackpot: the picked box (MINI) and what the other three held, from <code>jackpotState.closedItems</code></figcaption></figure>
+  <figure><img src="nyota-implementation/paytable.jpg" alt="Paytable overlay with symbols, planets and jackpot tiers"><figcaption>Rules and paytable, built from init: symbol pays × line bet, planets, jackpot tiers, 20 lines</figcaption></figure>
+</div>
+<div class="shots phone">
+  <figure><img src="nyota-implementation/phone.jpg" alt="Phone layout 390 by 844" style="max-width:300px;margin:0 auto"><figcaption>Phone layout (390 × 844 stage), v40: the bet chip in the middle, the fast amounts always open beside it</figcaption></figure>
+  <div class="card" style="margin:0">
+    <b>Two stages, one build.</b> The view picks <i>wide</i> (1440 × 900) or <i>tall</i> (390 × 844) from the window's shape (narrower than 0.85 width / height means tall). It then scales the whole stage to fit, as the prototype did. The background picture follows the stage, not the window. A blurred copy fills what it doesn't reach, with feathered edges (prototype v30). The dark band under the bottom HUD is a layer behind the stage that reaches the window's edges (v28).
+  </div>
+</div>
+
+<h2 id="rename">Rename: gameone → nyota</h2>
+<div class="tbl"><table>
+  <tr><th>Where</th><th>Before</th><th>After</th></tr>
+  <tr><td>Folder</td><td><code>apps/games/gameone</code></td><td><code>apps/games/nyota</code> (<code>git mv</code>: launch config, eslint config, favicon and package.json show as renames)</td></tr>
+  <tr><td>Package / Nx project</td><td><code>@fep/gameone</code> / <code>gameone</code></td><td><code>@fep/nyota</code> / <code>nyota</code></td></tr>
+  <tr><td>Root script</td><td><code>serve:gameone</code></td><td><code>serve:nyota</code></td></tr>
+  <tr><td><code>tsconfig.json</code> reference, <code>bun.lock</code></td><td>gameone</td><td>nyota</td></tr>
+  <tr><td>Commit scope (<code>commitlint.config.mjs</code>)</td><td><code>gameone</code></td><td><code>nyota</code></td></tr>
+  <tr><td>Vite cache dir, Vitest project name</td><td>gameone</td><td>nyota</td></tr>
+  <tr><td>Dev mock's slot</td><td><code>systemName: "gameone"</code>, 10 lines, 10 placeholder symbols</td><td><code>systemName: "nyota"</code>, 20 lines, Nyota's 13 symbols</td></tr>
+  <tr><td><code>CLAUDE.md</code>, <code>README.md</code>, renderer README</td><td>gameone</td><td>nyota; CLAUDE.md links <code>docs/nyota.html</code></td></tr>
+  <tr><td>Biome</td><td>—</td><td><code>nyota.css</code> joins <code>rocket.css</code> in the linter exclusion (the prototype's stylesheet is kept verbatim)</td></tr>
+</table></div>
+<p>The port stays 4300. <code>docs/gameone-architecture.html</code> was left as it is: it records the earlier Pixi version.</p>
+
+<h2 id="architecture">Architecture</h2>
+<p>The prototype mixed everything in one script: the maths engine, demo money, two skins, DOM, SVG and canvas drawing, overlays and the controls. The port splits it along the platform's layers. The session drives the round. The view only presents rounds and sends intents. The maths moved behind the transport interface, so the real server and the mock are interchangeable.</p>
+
+<div class="card diagram">
+<svg viewBox="0 0 980 470" role="img" aria-label="Nyota architecture: transport, session with the Nyota adapter, store, and the view with reels, stage, bolts and overlays">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head" d="M0 0L10 5L0 10z"/></marker>
+    <marker id="ac" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="head core" d="M0 0L10 5L0 10z"/></marker>
+  </defs>
+  <!-- transports -->
+  <rect class="box ext" x="20" y="30" width="200" height="62" rx="10"/>
+  <text x="34" y="56">Game API (HTTP)</text>
+  <text class="sub mono" x="34" y="76">createSlotHttpTransport</text>
+  <rect class="box dev" x="20" y="112" width="200" height="78" rx="10"/>
+  <text x="34" y="138">Dev mock</text>
+  <text class="sub mono" x="34" y="158">createMockTransport</text>
+  <text class="sub" x="34" y="176">prototype engine · keys 1–4</text>
+  <text class="sub" x="20" y="214">launch config picks one:</text>
+  <text class="sub mono" x="20" y="230">?sessionKey → API, else mock (dev only)</text>
+
+  <!-- session -->
+  <rect class="box core" x="290" y="30" width="250" height="160" rx="10"/>
+  <text x="306" y="56">SlotSession</text>
+  <text class="sub mono" x="306" y="74">@fep/game-core/slot</text>
+  <text class="sub" x="306" y="98">init once · spin · avalanche (auto)</text>
+  <text class="sub" x="306" y="116">bonus(variant) · freespin (auto)</text>
+  <text class="sub" x="306" y="134">openFieldItem · dismissError</text>
+  <text class="sub" x="306" y="158">present(round) awaited before commit</text>
+  <rect class="box core" x="290" y="214" width="250" height="56" rx="10"/>
+  <text x="306" y="238">nyotaStateAdapter</text>
+  <text class="sub" x="306" y="256">Zod: Space Infinity state shape</text>
+  <rect class="box core" x="290" y="290" width="250" height="56" rx="10"/>
+  <text x="306" y="314">store (zustand)</text>
+  <text class="sub" x="306" y="332">phase · init · displayed · balance · error</text>
+
+  <!-- view -->
+  <rect class="box view" x="610" y="30" width="350" height="110" rx="10"/>
+  <text x="626" y="56">createNyotaView</text>
+  <text class="sub" x="626" y="76">fit/layout · HUD · bet chip &amp; fan · controls</text>
+  <text class="sub" x="626" y="94">present(round): spin, wins, cascade, trigger,</text>
+  <text class="sub" x="626" y="112">free spins, jackpot reveal, celebrations</text>
+  <text class="sub" x="626" y="130">drive(): bonus pick, box pick, auto, errors</text>
+  <rect class="box scene" x="610" y="166" width="170" height="70" rx="10"/>
+  <text x="624" y="190">createReels</text>
+  <text class="sub" x="624" y="208">canvas · bitmaps · spin</text>
+  <text class="sub" x="624" y="224">cascade · glows · dust</text>
+  <rect class="box scene" x="790" y="166" width="170" height="70" rx="10"/>
+  <text x="804" y="190">stageMarkup</text>
+  <text class="sub" x="804" y="208">SVG: plaques, frame,</text>
+  <text class="sub" x="804" y="224">shields, Spin, HUD</text>
+  <rect class="box scene" x="610" y="250" width="170" height="56" rx="10"/>
+  <text x="624" y="274">createBolts</text>
+  <text class="sub" x="624" y="292">lightning win lines</text>
+  <rect class="box scene" x="790" y="250" width="170" height="56" rx="10"/>
+  <text x="804" y="274">createOverlays</text>
+  <text class="sub" x="804" y="292">planets · boxes · wins · help</text>
+  <rect class="box" x="610" y="324" width="350" height="56" rx="10"/>
+  <text x="626" y="348">@fep/renderer/slot/win-lines (Pixi-free entry)</text>
+  <text class="sub" x="626" y="366">winLineCells · reelColumns</text>
+
+  <!-- edges -->
+  <path class="edge" d="M220 61 H282" marker-end="url(#a)"/>
+  <path class="edge dash" d="M220 151 H250 V100 H282" marker-end="url(#a)"/>
+  <path class="edge core" d="M415 190 V206" marker-end="url(#ac)"/>
+  <path class="edge core" d="M415 270 V282" marker-end="url(#ac)"/>
+  <path class="edge core" d="M540 318 H575 V90 H602" marker-end="url(#ac)"/>
+  <text class="sub" x="548" y="400">subscribe: balance, phase, nextStep</text>
+  <path class="edge" d="M610 60 H548" marker-end="url(#a)"/>
+  <text class="sub" x="548" y="22">intents</text>
+  <path class="edge" d="M540 160 H560 V130 H602" marker-end="url(#a)"/>
+  <text class="sub" x="548" y="182">present()</text>
+  <path class="edge" d="M695 140 V158" marker-end="url(#a)"/>
+  <path class="edge" d="M875 140 V158" marker-end="url(#a)"/>
+  <path class="edge" d="M695 236 V242" marker-end="url(#a)"/>
+  <path class="edge" d="M875 236 V242" marker-end="url(#a)"/>
+  <path class="edge dash" d="M785 306 V316" marker-end="url(#a)"/>
+  <text class="sub" x="20" y="440">Layering holds: type:app → type:core / type:renderer → type:protocol. The view never calls the API; React is not used at all (the prototype's imperative DOM/SVG/canvas was kept,</text>
+  <text class="sub" x="20" y="458">and per-frame reel motion runs on requestAnimationFrame only while something moves).</text>
+</svg>
+</div>
+
+<h3>Modules</h3>
+<div class="tbl"><table>
+  <tr><th>Module</th><th>Kind</th><th>Role</th></tr>
+  <tr><td><code>src/main.ts</code>, <code>src/game.ts</code></td><td><span class="pill core">boot</span></td><td>Reads the launch config and creates the transport and the session with Nyota's adapter. Starts the session once (a second game init would rotate the fingerprint, error 112). The view is built as soon as init lands, and <code>present</code> waits for it, so a reload into free spins can resume. In dev it wires keys 1–4 and <code>?force=</code> to the mock.</td></tr>
+  <tr><td><code>src/adapter/</code></td><td><span class="pill core">protocol edge</span></td><td><code>nyotaStateSchema</code> (Zod) for the Space Infinity shape: <code>winLines</code> is an object of <code>{ lines, reels }</code>, and <code>extra</code> is <code>[]</code> or the free-spin fields plus <code>currentBonusStep</code> / <code>previousBonusStep</code>. <code>jackpot</code> and <code>jackpotState</code> reuse the protocol's own schemas. The adapter returns a <code>Round&lt;NyotaState&gt;</code> and keeps an open jackpot field on it.</td></tr>
+  <tr><td><code>src/dev/engine/create-engine.ts</code></td><td><span class="pill warn">dev only</span></td><td>The prototype's <code>Engine</code>, ported to TypeScript unchanged in behaviour: 5 × 3, 20 lines left to right, reel weights, cascades with ×1→×4, wild ×2, bonus on reels 1–3, jackpot on reels 2–4, tier odds. RTP ≈ 96.5 % per the prototype's own simulation.</td></tr>
+  <tr><td><code>src/dev/create-mock-transport.ts</code></td><td><span class="pill warn">dev only</span></td><td>A <code>SlotTransport</code> that answers <code>spin</code>, <code>avalanche</code>, <code>bonus</code>, <code>freespin</code> and <code>open-field-item</code> in the API's shape. See <a href="#mock">Dev mock</a>.</td></tr>
+  <tr><td><code>src/view/create-nyota-view.ts</code></td><td><span class="pill ok">view</span></td><td>The orchestrator: stage fit and layout choice, background and HUD band sync, the HUD's measured layout (v33), the bet chip with its fan (computer) and row (phone), and the controls (Spin, Turbo, Auto, ?, home, sound, Space, Esc). <code>present(round)</code> plays a step; <code>drive()</code> follows the store and opens the planet or box choice, runs Auto, and shows errors.</td></tr>
+  <tr><td><code>src/view/reels/create-reels.ts</code></td><td><span class="pill scene">per frame</span></td><td>The reels canvas, ported from the prototype. Symbols are pre-rendered into bitmaps at the screen's pixel density (drawn 1:1 at rest), with a 14-copy motion blur for fast reels. Also: the spin curve (lift, speed up, run, stop with a bounce), the longer teasing spin with a column glow, the cascade (pop, burst of enamel dots, fall), and the win frames with their pulse.</td></tr>
+  <tr><td><code>src/view/markup/</code></td><td><span class="pill scene">SVG</span></td><td>The stage as SVG strings: the jackpot plaques with gem medallions, the engraved frame on velvet with gold threads between the columns, the African-shield Turbo / Auto, the crowned-ruby Spin with ▶ / ■, the HUD, the casino chips and the fan. Small helpers in <code>svg.ts</code> escape text.</td></tr>
+  <tr><td><code>src/view/lines/create-bolts.ts</code></td><td><span class="pill scene">per frame</span></td><td>The lightning win lines (E of the line versions). Each bolt runs out in 0.18 s and re-strikes about 18 times a second, with sparks on the winning cells. Layered strokes, no blur filter (a filter under animation stalls Safari).</td></tr>
+  <tr><td><code>src/view/overlays/create-overlays.ts</code></td><td><span class="pill ok">view</span></td><td>HTML overlays: choose a planet, choose a box (stays open until the server's answer is revealed), the big-win count-up through the tiers, the free-spins banner, rules and paytable, session over, the toast.</td></tr>
+  <tr><td><code>src/view/utils/</code>, <code>constants/</code>, <code>types/</code></td><td><span class="pill ok">pure</span></td><td><code>readGameInfo</code> (what the view needs from init), <code>triggerCells</code>, <code>bigWinTier</code>, plus layouts, the palette, symbol names and chip positions. One export per file, as the conventions ask.</td></tr>
+  <tr><td><code>src/nyota.css</code>, <code>index.html</code></td><td><span class="pill">design</span></td><td>The prototype's stylesheet, verbatim except for the two embedded pictures (now <code>/assets/bg/…</code>), the removed window-size badge, and one appended rule for the start-up error message. The page's skeleton (<code>#app</code>, <code>#bgArt</code>, <code>#hudBack</code>, <code>#stage</code> with <code>#ui</code> / <code>#cv</code> / <code>#fx</code> / <code>#toast</code> / <code>#ov</code>) and the Lilita One font link are in <code>index.html</code>.</td></tr>
+  <tr><td><code>packages/renderer</code>: <code>./slot/win-lines</code></td><td><span class="pill core">new export</span></td><td>A Pixi-free entry for <code>winLineCells</code> and <code>reelColumns</code>. The <code>./slot</code> barrel imports <code>pixi.js</code> through <code>slot-scene.ts</code>, so the game reuses the payline maths without bundling Pixi. This is the same pattern as rocket's <code>./crash/frame</code>.</td></tr>
+</table></div>
+
+<h3>Why no React and no Pixi</h3>
+<p>gameone drew the reels with the renderer's Pixi scene and the HUD with <code>@fep/hud</code>'s React <code>SlotHud</code>. Nyota's look is a single SVG stage: HUD, frame and buttons are laid out on the same 1440 × 900 or 390 × 844 grid as the reels, and the reels are a 2D canvas with pre-rendered bitmaps. Rebuilding that in Pixi and React would have meant redrawing the design rather than porting it. The prototype's imperative code was ported as it was, which the layering rules allow: per-frame motion is imperative, and nothing re-renders per frame. The session, the protocol and the money formatting (<code>formatMoney</code> from <code>@fep/hud</code>) are the platform's.</p>
+
+<h2 id="flow">Round flow</h2>
+<p>The session follows <code>nextStep</code>. Auto steps (<code>avalanche</code>, <code>freespin</code>) are called by the session itself after each presentation. User-gated steps (<code>bonus</code>, <code>jackpot</code>) wait for the view's <code>drive()</code> to collect a choice.</p>
+<ol class="steps">
+  <li><b>Spin.</b> The player presses Spin (or Space, or Auto). The view shows the balance minus the bet at once and calls <code>session.spin(bet)</code> with <code>lines = init.lines</code> (20).</li>
+  <li><b>Cascade chain.</b> The response is the first step. If it paid, <code>nextStep</code> is <code>avalanche</code> and the session calls <code>POST /avalanche</code> after the view has presented the step. This repeats until a step's <code>nextStep</code> is no longer <code>avalanche</code>. Each step's <code>multiplier</code> rises ×1 → ×4 (× the planet's step in free spins).</li>
+  <li><b>End of the chain.</b> <code>nextStep</code> is <code>spin</code>, <code>bonus</code> or <code>jackpot</code>. For bonus or jackpot, the view first shows the trigger: it focuses the three symbols on their line and pops "BONUS!" or "JACKPOT!". If the chain's <code>totalWin</code> is at least 11× the bet, a celebration counts up through BIG → SUPER → MEGA → EPIC → INCREDIBLE.</li>
+  <li><b>Bonus.</b> <code>drive()</code> opens "Choose a planet" from <code>init.bonusParameters</code> and calls <code>session.bonus(variant)</code>. The response (<code>currentStep: "bonus"</code>) starts the free-spins look: the planet colour, the counter and BONUS WIN. Then the session runs <code>/freespin</code> (each with its own avalanche chain) until <code>nextStep</code> is <code>spin</code>. The last step ends with the series total from <code>extra.totalWin</code>.</li>
+  <li><b>Jackpot.</b> <code>drive()</code> opens "Choose a box" with one box per column of <code>jackpotState.field</code>. The pick becomes <code>session.openFieldItem(col, 1)</code>. The response carries <code>jackpot.{win,type}</code> and the completed field: the picked box opens to the win, and the others open to their <code>closedItems</code>. The tier's plaque flashes and the jackpot is celebrated.</li>
+  <li><b>Commit.</b> After every <code>present()</code>, the session commits <code>displayed</code> and <code>balance</code>. The view listens and redraws the balance, as the "present after animate" rule requires.</li>
+</ol>
+
+<h2 id="mapping">How the design maps onto the protocol</h2>
+<div class="tbl"><table>
+  <tr><th>Prototype</th><th>Now driven by</th><th>Notes</th></tr>
+  <tr><td><code>Engine.spin()</code>: a whole spin with all its cascades, worked out up front</td><td>One API response per paying step: <code>spin</code> / <code>freespin</code>, then <code>avalanche</code> calls</td><td>The view presents step by step and never needs the future grid.</td></tr>
+  <tr><td><code>steps[i].grid</code>, <code>.next</code>, <code>.wins</code>, <code>.mult</code></td><td><code>winLines.reels</code>, <code>reels</code>, <code>winLines.lines</code>, <code>multiplier</code></td><td>See <a href="#present">Presenting a step</a>.</td></tr>
+  <tr><td>Win cells (prototype line table, 0-based)</td><td><code>init.slot.params.lines</code> (1-based) + <code>winLineCells</code></td><td>Respects <code>direction: "reverse"</code>, which the prototype never had.</td></tr>
+  <tr><td><code>BETS</code> (17 line bets in cents), <code>S.betIdx</code></td><td><code>init.bets</code>; the index is kept in localStorage</td><td>Total bet = bet × <code>init.lines</code>. Starts on the saved index or on <code>lastSpin.bet</code>.</td></tr>
+  <tr><td>Fast amounts 0.20 · 1 · 2 · 5 · 10 · 24</td><td>The bets whose totals match these, otherwise six spread over the list</td><td>Chip colours follow the bet's place in the list (blue → red → green → black → purple), so they fit any bet list.</td></tr>
+  <tr><td><code>PLANETS</code> (blue 20 × 1 … red 4 × 5)</td><td><code>init.bonusParameters</code> (<code>symbol</code>, <code>freespins</code>, <code>multiplier</code>)</td><td>Card colours come from the symbol name; the multipliers shown are 1–4 × the planet's step.</td></tr>
+  <tr><td><code>TIERS</code> (MINI 100× … EPIC 1000× the bet)</td><td><code>init.jackpotParameters</code></td><td>Plaques show multiplier × total bet; whole sums are shown without cents.</td></tr>
+  <tr><td><code>Engine.jackpotTier()</code> + 4 boxes</td><td><code>jackpotState</code> (1 × 4 field) + <code>/open-field-item</code></td><td>The opened item is the win; <code>closedItems</code> fill the other boxes.</td></tr>
+  <tr><td><code>PAY</code> table in the help</td><td><code>params.symbols[].wins</code> × line bet</td><td>The paytable reprices with the current bet.</td></tr>
+  <tr><td>Free spins counter, BONUS WIN</td><td><code>extra.totalFreespins</code>, <code>freespins</code> (left), <code>variant</code>, <code>totalWin</code></td><td>A reload during free spins restores the counter and the meter from <code>lastSpin.extra</code>.</td></tr>
+  <tr><td>Balance in localStorage, refilled to $1,250</td><td><code>balance</code> from the server (store)</td><td>The refill exists only in the dev mock.</td></tr>
+  <tr><td>"Not enough balance" (before v37)</td><td>Server errors: ALERT → toast + <code>dismissError()</code>; CRITICAL → "Session over" with Reload</td><td>An error during a box pick closes the boxes; they reopen fresh.</td></tr>
+  <tr><td>Home: "not part of this prototype"</td><td><code>init.homeUrl</code></td><td>Navigates there, or toasts when there is none.</td></tr>
+  <tr><td>Big-win tiers (11× … 201×)</td><td>Client-side presentation of <code>totalWin</code></td><td><code>params.bigwin</code> is null for this game, so the prototype's thresholds stay in <code>constants/big-wins.ts</code>.</td></tr>
+</table></div>
+
+<h2 id="present">Presenting a step</h2>
+<p>The API doc describes Space Infinity's <code>winLines.reels</code> as "reels the win was calculated on". The port reads every step as self-contained:</p>
+<pre>winLines.reels  the grid this step paid on   → spun to (spin / freespin) or already on screen (avalanche)
+winLines.lines  the paying lines              → lightning, win frames, popup "+$x  ×mult"
+reels           the grid after the cascade    → winners pop, the rest fall, new symbols drop in from the top
+nextStep        avalanche → the next step pays on exactly this `reels`</pre>
+<p>The view therefore never needs to remember the previous response, and the cascade animation needs nothing from the next one. A step with no wins has <code>winLines.reels == reels</code>. In the prototype's drop order, the new symbols sit on top of the survivors in each column, so they are the first <i>n</i> entries of the column in <code>reels</code>.</p>
+<div class="card"><span class="pill warn">to confirm</span> The doc's own example has both grids identical, so it does not settle what <code>reels</code> is when a step cascades. The mock follows the reading above, and the adapter test parses the doc's example. If the server sends the pre-cascade grid in <code>reels</code> instead, only <code>present()</code> needs to change: animate to the next step's <code>winLines.reels</code>.</div>
+
+<h2 id="view">The view, in detail</h2>
+<h3>Fit and pixels</h3>
+<p><code>fit()</code> chooses the layout, scales <code>#stage</code> with one CSS transform, and places the reels canvas on whole device pixels with the stage's scale undone. Its backing store has as many pixels as the screen has there (up to 4 per stage unit). That way the browser shows the symbol bitmaps 1:1 instead of resampling them, which was the prototype's fix for blurry reels. Whenever the layout or the pixel density changes, the bitmaps are rendered again from the 720 px gem pictures, scaled down in halving steps.</p>
+<h3>Spinning</h3>
+<p>Each reel gets a strip: the target column, random filler symbols (never bonus or jackpot), then what is on screen now. It scrolls that strip along the prototype's distance curve. The stagger, base time and bounce shorten with Turbo or reduced motion. If reels 1–2 hold two bonus symbols (or reels 2–3 two jackpots), the next reel spins about 1.15 s longer with a coloured glow. Pressing Spin while the reels run stops them (×5 clock); pressing it during the win show skips the hold.</p>
+<h3>Controls and the bet</h3>
+<p>Turbo, Auto and sound are view settings: Turbo and sound are kept in localStorage (<code>nyota-state</code>), Auto is not. Auto spins again 380 ms (140 ms with Turbo) after the session is idle on <code>nextStep: "spin"</code>, and switches off on any error, a bonus or a jackpot. The bet is locked while a round runs and during free spins. On the computer the chip opens the fan of fast amounts (Esc or a click outside closes it); on the phone the row is always open and only dims while locked.</p>
+<h3>HUD layout</h3>
+<p><code>layoutHud()</code> keeps the v33 gaps on the computer: balance 40 ◆ 40 (chip) 40 ◆ 40 win, measured from the chip's edge. It subtracts the font's side bearings per last digit, so the gaps are the ones the eye sees, and nothing moves while the win counts up. It runs whenever the balance or the bet changes, and once Lilita One has loaded.</p>
+
+<h2 id="mock">Dev mock</h2>
+<p>Without <code>?sessionKey=</code>, a dev build uses <code>createMockTransport()</code>; a production build refuses to start without a session key, as before. The mock is a real <code>SlotTransport</code>, so the session, adapter and view take exactly the path they take against the server.</p>
+<div class="tbl"><table>
+  <tr><th>Endpoint</th><th>What the mock does</th></tr>
+  <tr><td><code>init</code></td><td>Nyota's params: 20 lines (1-based), 13 symbols with pays, bets 0.01–1.20 per line, <code>bonusParameters</code> 1–4, <code>jackpotParameters</code> MINI…EPIC, USD with 2 decimals, balance $1,250.</td></tr>
+  <tr><td><code>spin</code></td><td>Checks the bet against the list and that lines are 20, refills the demo balance if it is below the bet, takes the bet, runs the engine, and returns the first paying step. The rest of the chain is queued as lazy steps, so each response carries its own balance.</td></tr>
+  <tr><td><code>avalanche</code></td><td>Serves the next queued step; errors when none is pending.</td></tr>
+  <tr><td><code>bonus</code></td><td>Starts the series for the chosen variant: <code>currentStep: "bonus"</code>, <code>nextStep: "freespin"</code>, <code>mode: "freespin"</code>.</td></tr>
+  <tr><td><code>freespin</code></td><td>One free spin with the free-spin reel weights and the planet's step, with its own avalanche queue. The series ends on its last step.</td></tr>
+  <tr><td><code>open-field-item</code></td><td>Draws a tier, pays it × total bet, and returns the completed 1 × 4 field with the other tiers in <code>closedItems</code>.</td></tr>
+</table></div>
+<p><b>Forcing the next spin.</b> Keys <kbd>1</kbd> cascade chain, <kbd>2</kbd> bonus, <kbd>3</kbd> jackpot, <kbd>4</kbd> big win, or <code>?force=bonus</code> in the URL. These replace the prototype's Demo row: the mock re-draws the spin (up to 600,000 times) until it matches. This also makes the tests reliable, since the jackpot naturally appears about once in 5,000 spins.</p>
+
+<h2 id="assets">Assets</h2>
+<p>The prototype carried its pictures inside the file: 26 webp in a base64 map, unpacked into blob URLs at start, plus two data URIs in the CSS. They are now plain files served by Vite from <code>apps/games/nyota/public/assets/</code>:</p>
+<div class="tbl"><table>
+  <tr><th>Folder</th><th>Files</th><th>Used for</th></tr>
+  <tr><td><code>gems/</code></td><td>13 symbols, 720 px, lossless (≈ 7 MB)</td><td>Reels (rendered to bitmaps), planet cards, paytable</td></tr>
+  <tr><td><code>btn/</code></td><td>spin-crown, and emerald / sapphire / ruby / diamond</td><td>Spin button; jackpot plaque medallions</td></tr>
+  <tr><td><code>engraved/</code></td><td>frame and velvet, wide and tall</td><td>The reel block's frame and background</td></tr>
+  <tr><td><code>lines/</code></td><td>ruby, sapphire, citrine, amethyst</td><td>Gems at the ends of the column threads; citrines on the shields</td></tr>
+  <tr><td><code>bg/</code></td><td><code>temple.webp</code> (1536 × 1024), <code>temple-blur.webp</code></td><td>The page picture and the blurred fill around it</td></tr>
+</table></div>
+<p>The display font, Lilita One, is loaded from Google Fonts as in the prototype.</p>
+
+<h2 id="not-ported">Not ported, and why</h2>
+<div class="tbl"><table>
+  <tr><th>Prototype feature</th><th>Status</th><th>Reason</th></tr>
+  <tr><td><code>#tinga</code> skin: hand-drawn SVG symbols, plain round buttons, enamel jackpot blocks, the NYOTA logo, the multiplier block, plaque HUD, − / + bet buttons, footer with clock, coloured win lines</td><td><span class="pill bad">removed</span></td><td>The precious stones are the game's look (the prototype's default since 01.12); Tingatinga was the earlier design, kept only to compare. Leaving it out removed about a quarter of the script.</td></tr>
+  <tr><td>Window-size badge at the top (v36)</td><td><span class="pill bad">removed</span></td><td>A design-review aid, not something players should see.</td></tr>
+  <tr><td>Skins and Demo rows in the paytable</td><td><span class="pill warn">moved</span></td><td>Skins are gone; the Demo forcing is now the mock's keys 1–4 and <code>?force=</code>, dev only.</td></tr>
+  <tr><td>Demo balance and its localStorage copy</td><td><span class="pill warn">moved</span></td><td>The balance is the server's. The refill lives in the mock.</td></tr>
+  <tr><td><code>window.claude.hot</code> snapshot, <code>window.__nyota</code> test handle</td><td><span class="pill bad">removed</span></td><td>Tooling of the prototype's hosting; the browser checks drive the DOM instead.</td></tr>
+  <tr><td>Sound</td><td><span class="pill">as before</span></td><td>The prototype had a sound toggle but no audio. The toggle and its icon work and are saved; there is still nothing to play.</td></tr>
+</table></div>
+
+<h2 id="differences">Behaviour that changed</h2>
+<div class="card"><ul>
+  <li><b>The reels start when the response arrives</b>, not on the click. The prototype knew the outcome at once. The Spin button switches to ■ immediately, and with the mock the wait is 150 ms. Against a slow server, spinning free until the result arrives would be the next step.</li>
+  <li><b>The balance moves step by step.</b> Each cascade step and each free spin commits the server's balance after it is shown; the prototype added the whole spin at the end.</li>
+  <li><b>Big-win celebrations</b> use the chain's <code>totalWin</code> in the base game. Free spins celebrate only the series total at the end, as before.</li>
+  <li><b>Reverse-direction lines</b> are supported through <code>winLineCells</code>, which the prototype's left-to-right maths never needed.</li>
+</ul></div>
+
+<h2 id="found">Issues found on the way</h2>
+<div class="tbl"><table>
+  <tr><th>Issue</th><th>Found by</th><th>Fix</th></tr>
+  <tr><td>Switching from the computer layout to the phone layout left the symbols at the computer's size: the bitmaps were only rebuilt when the pixel density changed, and here it stayed at 1.</td><td>Browser check (resize)</td><td><code>setLayout</code> always rebuilds; <code>fit()</code> only calls it when the layout or the canvas size actually changed.</td></tr>
+  <tr><td>The mock gave every step of a chain the chain's final <code>totalWin</code> (the running total was read lazily).</td><td>Mock test (the multiplier and total must rise)</td><td>Each step captures its own running total.</td></tr>
+  <tr><td>The mock first built all chain steps up front, so the first response's balance already held every later win.</td><td>Review before testing</td><td>Queued steps are thunks; the balance moves when each step is served.</td></tr>
+  <tr><td>Jackpot plaque values ran past the plaque (<code>$1,000.00</code>).</td><td>Browser screenshot</td><td>Whole sums without cents, as the prototype's <code>moneyJ</code> did.</td></tr>
+  <tr><td>A <code>winCells</code> helper duplicated the renderer's <code>winLineCells</code>.</td><td>Reading the renderer README</td><td>Deleted; the renderer got the Pixi-free <code>./slot/win-lines</code> entry.</td></tr>
+  <tr><td>The jackpot appears about once in 5,000 spins, too rare for a test to reach.</td><td>Measured with the engine (bonus ≈ 1/196)</td><td>The mock's <code>forceNext()</code>, which is also the dev keys.</td></tr>
+  <tr><td><code>fieldItemSchema</code> is not exported from the protocol, and redefining it broke the <code>Round</code> type.</td><td>Typecheck</td><td>Reused <code>gameStateSchema.shape.jackpot</code> / <code>.jackpotState</code>.</td></tr>
+  <tr><td>Lint: assignments inside conditions (engine), <code>forEach</code> callbacks returning values, bare <code>addEventListener</code> (<code>no-restricted-globals</code>).</td><td>Biome, ESLint</td><td>Rewritten; 4 <code>no-loop-func</code> warnings remain (closures over click handlers, harmless).</td></tr>
+</table></div>
+
+<h2 id="verification">Verification</h2>
+<h3>Automated</h3>
+<div class="tbl"><table>
+  <tr><th>Spec</th><th>Checks</th></tr>
+  <tr><td><code>adapter/nyota-state-adapter.spec.ts</code></td><td>Parses the Space Infinity example straight from <code>docs/Test Game Front API.md</code>; keeps an open jackpot field; rejects the standard shape (<code>winLines</code> as an array).</td></tr>
+  <tr><td><code>dev/create-mock-transport.spec.ts</code></td><td>Init params. A cascade served one avalanche at a time: the multiplier rises, the next step pays on the grid the cascade left, and the balance moves per step. A bonus through to the end of the series, then a plain base game again. The jackpot field, then the picked box wins its tier with the rest in <code>closedItems</code>. A forced big win. A refused bet, an avalanche with nothing pending, and the demo refill. Every response is run through the game's adapter.</td></tr>
+  <tr><td><code>view/utils/view-utils.spec.ts</code></td><td><code>triggerCells</code>, <code>bigWinTier</code>, <code>readGameInfo</code> (including an init with no lines, symbols, planets or jackpots).</td></tr>
+  <tr><td><code>launch/read-launch-config.spec.ts</code></td><td>Unchanged from gameone: session key → API, nothing → mock in dev only.</td></tr>
+</table></div>
+<p>Coverage counts only the files the tests load. The canvas and SVG view (<code>create-nyota-view</code>, <code>create-reels</code>, <code>markup/</code>, <code>overlays/</code>, <code>lines/</code>) is not in the figure: it needs a real browser and was checked there, as rocket's scene was.</p>
+
+<h3>In the browser (Playwright, Chromium)</h3>
+<div class="card"><ul>
+  <li>Computer (1440 × 900) and phone (390 × 844), including a live resize between them.</li>
+  <li>Forced cascade: lightning bolts and sparks drawn, win counted, balance credited.</li>
+  <li>Forced bonus: four planet cards with the right spins and multipliers; the 4-spin red planet counted 1 → 4 OF 4 and ended on its total, credited exactly ($1,256.15 + $20.00 = $1,276.15).</li>
+  <li>Forced jackpot: box 2 opened to MINI $100, and the others showed MAJOR, MEGA and EPIC.</li>
+  <li>Bet fan on the computer (0.20 · 1 · 2 · 5 · 10 · 24, the pick sets the bet and closes the fan), bet row on the phone, paytable with 10 pays and 20 line diagrams.</li>
+  <li>0 console errors or warnings throughout.</li>
+</ul></div>
+
+<h2 id="open">Open items</h2>
+<div class="card"><ol>
+  <li><b>Branch and commit.</b> The work is staged on <code>main</code>; it needs a branch (e.g. <code>ech/feat/nyota</code>) and a commit with the <code>nyota</code> scope.</li>
+  <li><b>Server contract.</b> Confirm <code>winLines.reels</code> vs <code>reels</code> (<a href="#present">above</a>), Nyota's symbol names, the 1 × 4 jackpot field, and that <code>extra.totalWin</code> is the series total.</li>
+  <li><b>Postman mock.</b> <code>.env.local</code> points at the Postman mock, which still serves gameone's standard state. Launch links with <code>?sessionKey=</code> will fail to parse until it serves Nyota's shape.</li>
+  <li><b>Asset paths</b> are absolute (<code>/assets/…</code>), as in rocket. If the lobby serves games under a sub-path, both need <code>import.meta.env.BASE_URL</code>.</li>
+  <li><b>Spin until the result</b> for slow servers (see <a href="#differences">Behaviour that changed</a>).</li>
+  <li><b>Renderer slot scene</b> (<code>slot-scene.ts</code>, Pixi) has no app using it any more; keep it for a future game or retire it.</li>
+  <li><b>Nx cache quirk.</b> A cached <code>typecheck</code> replayed after <code>vite build</code> emptied <code>dist</code> can report <code>TS6305</code>. Uncached runs pass, and rocket has the same setup.</li>
+  <li><b>Font.</b> Lilita One comes from Google Fonts; self-host it if the game must run without third-party requests.</li>
+</ol></div>
+
+<h2 id="files">Files</h2>
+<pre>apps/games/nyota/
+├── index.html                         stage skeleton, Lilita One
+├── public/assets/                     27 webp: gems/ btn/ engraved/ lines/ bg/
+└── src/
+    ├── main.ts · game.ts              boot: launch config → transport → session → view
+    ├── nyota.css                      the prototype's stylesheet
+    ├── adapter/                       nyota-state-adapter (+ spec), schemas/, types/
+    ├── dev/                           create-mock-transport (+ spec), engine/create-engine, types/
+    ├── launch/                        read-launch-config (+ spec), unchanged
+    ├── utils/show-fatal.ts            start-up error message
+    └── view/
+        ├── create-nyota-view.ts       orchestrator: fit, HUD, bet, controls, present, drive
+        ├── reels/create-reels.ts      canvas reels
+        ├── lines/create-bolts.ts      lightning win lines
+        ├── markup/                    stage-markup, chip, fan-markup, svg helpers
+        ├── overlays/create-overlays.ts
+        ├── constants/ · types/ · utils/ (+ view-utils.spec)
+packages/renderer/package.json         + "./slot/win-lines" entry
+CLAUDE.md · README.md · renderer README · package.json · tsconfig.json · commitlint · biome.json · bun.lock</pre>
+<p class="meta">Prototype: <a href="nyota.html">docs/nyota.html</a> · API contract: <code>docs/Test Game Front API.md</code> (Space Infinity) · Earlier port of the same kind: <a href="rocket-implementation.html">rocket-implementation.html</a></p>
+</main>
+</body>
+</html>

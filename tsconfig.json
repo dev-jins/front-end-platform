@@ -7,7 +7,7 @@
             "path": "./apps/lobby"
         },
         {
-            "path": "./apps/games/gameone"
+            "path": "./apps/games/nyota"
         },
         {
             "path": "./apps/games/rocket"
