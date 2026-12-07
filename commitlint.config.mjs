@@ -7,7 +7,7 @@ export default {
             "always",
             [
                 "lobby",
-                "gameone",
+                "nyota",
                 "rocket",
                 "protocol",
                 "game-core",

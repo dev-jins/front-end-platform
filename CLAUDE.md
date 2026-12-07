@@ -12,6 +12,8 @@ Read before changing architecture:
 - `docs/index.html` — Game Front API architecture (session, nextStep flow, response model, variants, errors)
 - `docs/Test Game Front API.md` — the API contract itself, with JSON examples
 - `docs/multi-provider-gateway.html`, `docs/free-dev-infrastructure.html` — gateway and infra proposals
+- `docs/nyota.html` — the Nyota slot prototype; `docs/nyota-implementation.html` — how it was ported into
+  `apps/games/nyota` (architecture, round flow, design → protocol, dev mock, open items)
 - `docs/rocket-implementation.html` — how the Rock design was ported into `apps/games/rocket` (skin, scene, limits)
 - `docs/crash-architecture.html` — crash game family next to slots (CrashTransport, gateway stream hub, multi-provider,
   SSE/WebSocket config); `docs/crash-api.md` is Provider A's native crash API
@@ -23,7 +25,7 @@ front-end-platform/
 ├── apps/
 │   ├── lobby          # Vite + React (port 4200) — one build, many lobbies via runtime profile
 │   └── games/
-│       ├── gameone    # Vite + React game client (port 4300) — config, atlases, Spine, adapter
+│       ├── nyota      # Vite slot "Nyota" (port 4300) — docs/nyota.html design; Space Infinity adapter, dev mock
 │       └── rocket     # Vite + React crash game "Rocket" (port 4310) — Rock design skin; launch config picks gateway / direct / mock
 ├── packages/
 │   ├── protocol       # Zod schemas + transports: common (`@fep/protocol`) and per game family (`@fep/protocol/slot`)
@@ -90,7 +92,7 @@ bun install
 
 # Development
 bun run serve:lobby             # Lobby (port 4200)
-bun run serve:gameone           # Game One (port 4300)
+bun run serve:nyota             # Nyota (port 4300), dev mock without launch params (keys 1–4 force the next spin)
 bun run serve:rocket            # Rocket (port 4310), dev mock without launch params
 bun nx serve <PROJECT>
 
@@ -126,7 +128,7 @@ Conventional Commits format enforced by commitlint + husky (`commitlint.config.m
 <type>(<scope>): <description>
 ```
 
-- **Scopes:** lobby, gameone, rocket, protocol, game-core, hud, renderer, lobby-kit, i18n, mapper-provider-a, workspace, deps
+- **Scopes:** lobby, nyota, rocket, protocol, game-core, hud, renderer, lobby-kit, i18n, mapper-provider-a, workspace, deps
 - **Types:** feat, fix, chore, docs, refactor, style, ci, perf, test
 - Max subject length: 64 characters
 - New app/package → add its name to `scope-enum`

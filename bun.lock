@@ -50,16 +50,15 @@
         "vitest": "~5.0.1",
       },
     },
-    "apps/games/gameone": {
-      "name": "@fep/gameone",
+    "apps/games/nyota": {
+      "name": "@fep/nyota",
       "version": "0.0.1",
       "dependencies": {
         "@fep/game-core": "workspace:*",
         "@fep/hud": "workspace:*",
         "@fep/protocol": "workspace:*",
         "@fep/renderer": "workspace:*",
-        "pixi.js": "8.23.0",
-        "zustand": "5.1.0",
+        "zod": "^4.6.7",
       },
     },
     "apps/games/rocket": {
@@ -448,8 +447,6 @@
 
     "@fep/game-core": ["@fep/game-core@workspace:packages/game-core"],
 
-    "@fep/gameone": ["@fep/gameone@workspace:apps/games/gameone"],
-
     "@fep/hud": ["@fep/hud@workspace:packages/hud"],
 
     "@fep/i18n": ["@fep/i18n@workspace:packages/i18n"],
@@ -459,6 +456,8 @@
     "@fep/lobby-kit": ["@fep/lobby-kit@workspace:packages/lobby-kit"],
 
     "@fep/mapper-provider-a": ["@fep/mapper-provider-a@workspace:packages/mappers/provider-a"],
+
+    "@fep/nyota": ["@fep/nyota@workspace:apps/games/nyota"],
 
     "@fep/protocol": ["@fep/protocol@workspace:packages/protocol"],
 

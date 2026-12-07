@@ -67,7 +67,7 @@
             }
         },
         {
-            "includes": ["apps/games/rocket/src/rocket.css"],
+            "includes": ["apps/games/rocket/src/rocket.css", "apps/games/nyota/src/nyota.css"],
             "linter": {
                 "enabled": false
             }
