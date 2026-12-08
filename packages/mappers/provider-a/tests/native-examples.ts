@@ -28,7 +28,13 @@ export const nativeInitExample = {
     },
     balance: myStatsExample.balance,
     // live crashInit: myStats without balance and lastEvent
-    crashInit: { ...myStatsExample, balance: undefined, lastEvent: undefined },
+    crashInit: {
+        ...myStatsExample,
+        balance: undefined,
+        lastEvent: undefined,
+        minAutoCashout: 1.01,
+        maxAutoCashout: 99.99,
+    },
 };
 
 export const clone = <T>(value: T): T => structuredClone(value);
