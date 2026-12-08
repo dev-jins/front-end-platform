@@ -20,7 +20,7 @@ const init: CrashInit = {
     capabilities: {
         crash: {
             lanes: 1,
-            autoCashout: { min: "1.01" },
+            autoCashout: { min: "1.01", max: "99.99" },
             curve: { kind: "ticks" },
             liveBets: true,
             betWhileRunning: "reject",
@@ -189,6 +189,7 @@ describe("bet", () => {
         ["above the maximum", "500.00", undefined],
         ["not a numeric string", "1e3", undefined],
         ["auto cash-out below the minimum", "1.00", "1.00"],
+        ["auto cash-out above the maximum", "1.00", "100.00"],
     ])("refuses a bet %s", async (_, amount, autoCashout) => {
         const { session, transport } = await setup();
         await expect(session.bet(1, amount, autoCashout)).resolves.toBe(false);
