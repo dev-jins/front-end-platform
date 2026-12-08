@@ -59,6 +59,8 @@ export function BetSlip({ session, lane, init, scene, canAct, lost, money, notif
     const step = Math.max(min, toUnits(init.bets.default, decimals));
     const autoRule = init.capabilities.crash.autoCashout;
     const minCash = autoRule ? Number(autoRule.min) : 1.01;
+    const maxCash = autoRule?.max === undefined ? Number.POSITIVE_INFINITY : Number(autoRule.max);
+    const clampCash = (x: number) => clamp(x, minCash, maxCash);
 
     const [units, setUnits] = useState(() => clamp(toUnits(init.bets.default, decimals), min, max));
     const [amountDraft, setAmountDraft] = useState<string | null>(null);
@@ -201,14 +203,14 @@ export function BetSlip({ session, lane, init, scene, canAct, lost, money, notif
     const commitCash = () => {
         const value = Number.parseFloat(cashDraft ?? "");
         if (Number.isFinite(value)) {
-            setCashX(Math.max(minCash, Math.round(value * 100) / 100));
+            setCashX(clampCash(Math.round(value * 100) / 100));
             setCashOn(true);
         }
         setCashDraft(null);
     };
     const stepCash = (dir: 1 | -1) => {
         const s = cashX < 2 ? 0.1 : cashX < 10 ? 0.5 : cashX < 100 ? 5 : 50;
-        const next = Math.round(Math.max(minCash, Math.round((cashX + dir * s) / s) * s) * 100) / 100;
+        const next = Math.round(clampCash(Math.round((cashX + dir * s) / s) * s) * 100) / 100;
         setCashX(next);
         setCashOn(true);
         setCashDraft(next.toFixed(2));

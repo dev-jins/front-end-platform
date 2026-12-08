@@ -77,8 +77,10 @@ export function RulesDialog({ init, roundId, anim, onAnim, money, onClose }: Rul
                 </div>
                 {auto && (
                     <div>
-                        <dt>Auto cash-out from</dt>
-                        <dd>{Number(auto.min).toFixed(2)}x</dd>
+                        <dt>Auto cash-out {auto.max === undefined ? "from" : "range"}</dt>
+                        <dd>
+                            {Number(auto.min).toFixed(2)}x{auto.max !== undefined && `–${Number(auto.max).toFixed(2)}x`}
+                        </dd>
                     </div>
                 )}
             </dl>
