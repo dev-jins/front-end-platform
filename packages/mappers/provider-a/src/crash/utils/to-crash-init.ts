@@ -9,8 +9,8 @@ export function toCrashInit(native: NativeCrashInit, options: DirectCrashTranspo
         session: { token: options.sessionKey, expiresAt: null, demo: options.demo },
         game: { ...options.game, family: "crash" },
         money: {
-            balance: native.crashInit.balance.amount,
-            currency: native.crashInit.balance.currency,
+            balance: native.balance.amount,
+            currency: native.balance.currency,
             decimals: options.decimals,
         },
         bets: options.bets,

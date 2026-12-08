@@ -10,8 +10,12 @@ import type { MyStats } from "../types/my-stats.type";
  * TODO[techdebt]: `topWins` / `myBetsList` shapes are not documented, sent empty until they are.
  */
 export function toCrashSnapshot(stats: MyStats, seq: number, serverTime: number): CrashSnapshotEvent {
-    const phase = STATE_TO_PHASE[stats.state];
-    if (!phase) throw new Error(`Provider A: unknown crash state "${stats.state}"`);
+    const statePhase = STATE_TO_PHASE[stats.state];
+    if (!statePhase) throw new Error(`Provider A: unknown crash state "${stats.state}"`);
+    // Live API: `state` stays "waiting" through the bets window; the time left is on the `countDown` lastEvent.
+    const last = stats.lastEvent as { type?: unknown; remainingMs?: unknown } | null | undefined;
+    const remainingMs = last?.type === "countDown" && typeof last.remainingMs === "number" ? last.remainingMs : null;
+    const phase = remainingMs === null ? statePhase : "countdown";
 
     const { myBet } = stats;
     const cashoutMultiplier = myBet ? nativeAmountSchema.safeParse(myBet.cashout) : undefined;
@@ -28,8 +32,9 @@ export function toCrashSnapshot(stats: MyStats, seq: number, serverTime: number)
                 lane: 1,
                 roundId: stats.roundId,
                 phase,
-                // Assumption: before the flight, `startAt` is when the countdown ends.
-                countdownEndsAt: phase === "countdown" ? stats.startAt : null,
+                // Assumption (no countDown event): before the flight, `startAt` is when the countdown ends.
+                countdownEndsAt:
+                    remainingMs !== null ? serverTime + remainingMs : phase === "countdown" ? stats.startAt : null,
                 startAt: phase === "running" || phase === "crashed" ? stats.startAt : null,
                 multiplier: stats.multiplier,
                 crashPoint: stats.crashPoint,

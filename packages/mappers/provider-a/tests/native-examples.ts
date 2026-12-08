@@ -26,7 +26,9 @@ export const nativeInitExample = {
         playerTopic: "crash/rocket/player/42",
         subscriberToken: "sub-token",
     },
-    crashInit: myStatsExample,
+    balance: myStatsExample.balance,
+    // live crashInit: myStats without balance and lastEvent
+    crashInit: { ...myStatsExample, balance: undefined, lastEvent: undefined },
 };
 
 export const clone = <T>(value: T): T => structuredClone(value);
