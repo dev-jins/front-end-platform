@@ -30,6 +30,12 @@ describe("readLaunchConfig", () => {
         expect(readLaunchConfig("?sessionKey=abc", env, false)).toMatchObject({ demo: false });
     });
 
+    it("?testApiHost= overrides VITE_API_URL in dev only", () => {
+        const search = "?sessionKey=abc&testApiHost=https://develop.api.example.com";
+        expect(readLaunchConfig(search, {}, true)).toMatchObject({ apiUrl: "https://develop.api.example.com" });
+        expect(readLaunchConfig(search, env, false)).toMatchObject({ apiUrl: "https://api.example.com" });
+    });
+
     it("no launch params → mock in dev, an error in production", () => {
         expect(readLaunchConfig("", env, true)).toEqual({ transport: "mock" });
         expect(() => readLaunchConfig("", env, false)).toThrow("open the game from the lobby");

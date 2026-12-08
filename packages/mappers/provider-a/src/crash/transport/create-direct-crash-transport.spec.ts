@@ -80,6 +80,7 @@ describe("createDirectCrashTransport", () => {
             money: { balance: "102.00", currency: "USD", decimals: 2 },
             stream: { kind: "sse", url: "https://mercure.example.com/.well-known/mercure" },
         });
+        expect(init.capabilities.crash.autoCashout).toEqual({ min: "1.01", max: "99.99" });
     });
 
     it("play: requires init, then posts the native command with the fingerprint", async () => {

@@ -26,6 +26,16 @@ describe("toCrashSnapshot", () => {
         expect(lane).toMatchObject({ phase: "countdown", countdownEndsAt: 1764089995000, startAt: null });
     });
 
+    it("reads a countDown lastEvent as the countdown, as the live API reports the bets window", () => {
+        const stats = statsWith({
+            state: "waiting",
+            startAt: null,
+            lastEvent: { type: "countDown", remainingMs: 2600 },
+        });
+        const lane = toCrashSnapshot(stats, 1, 1000).lanes[0];
+        expect(lane).toMatchObject({ phase: "countdown", countdownEndsAt: 3600, startAt: null });
+    });
+
     it("reads a numeric cashout as the cash-out multiplier", () => {
         const myBet = { amount: "1.00", currency: "USD", cashout: 1.84, win: "1.84", autoCashout: null };
         const lane = toCrashSnapshot(statsWith({ myBet }), 1, 0).lanes[0];
