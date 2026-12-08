@@ -32,6 +32,12 @@ The URL the lobby opens picks the transport; nothing else in the app knows which
 | `?sessionKey=…` (`&demo=1`)        | Provider A direct (`createDirectCrashTransport`) | `VITE_API_URL` (`&testApiHost=` overrides it in dev builds only, as Provider A's develop launch links carry it); ids, limits, capabilities from `src/config/provider-a-game-config.ts` (placeholders, TODO) |
 | nothing                            | dev mock                                      | dev build only — a production build errors instead of showing fake money |
 
+Against the Provider A develop API (`bun run serve:rocket`), with the URL-encoded `code` of a `crashtest` session:
+
+```
+http://localhost:4310/?sessionKey=<url-encoded session key>&sn=crashtest&lang=ru&homeUrl=&fs=1&testApiHost=https%3A%2F%2Fdevelop.api.altente.net
+```
+
 ## Dev mock (`src/dev/create-dev-crash-transport.ts`)
 
 100 generated rounds (5 s countdown, curve doubling every 7 s, random crash points up to 50x, a few other players
