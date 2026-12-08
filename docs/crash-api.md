@@ -10,6 +10,11 @@ Base path: `/api/v1`.
 - `server.publicTopic`, `server.playerTopic` — topics for game updates.
 - `server.subscriberToken` — token for subscribing to `playerTopic`.
 - `crashInit` — initial round and player state (see `GET /crash/myStats`).
+- `balance` — `{ sessionKey, currency, amount }`.
+
+> **Live API (develop, 2026-12-08):** `crashInit` is `myStats` **without** `balance` and `lastEvent`, and adds
+> `minAutoCashout` / `maxAutoCashout` (e.g. `1.01` / `99.99`). Read the balance from the top-level `balance`.
+> The `server` block above is sent instead of the slot doc's `server: { http, socket }`.
 
 ## Mercure updates
 
@@ -39,6 +44,10 @@ Each SSE `data` value is a JSON object. Read `type` to handle the event; common 
 - `myBetsList[]` — player's recent bets.
 - `lastEvent` — latest game event, or `null`.
 - `balance` — `{ sessionKey, currency, amount }`.
+- Observed `state` values (develop, 2026-12-08): `waiting` (the bets window and the pause before it), `running`,
+  `crashed`. During `waiting`, `startAt` is `null`; when the countdown runs, `lastEvent` is
+  `{ "type": "countDown", "roundId": 39418, "remainingMs": 2600 }`. While `running`, `lastEvent` is
+  `{ "type": "tick", "roundId": 39418, "time": 1796722956000, "multiplier": 1.05 }`.
 - For lane-based games, round state, `myBet` and `bets` are keyed by lane (`1`, `2`, `3`); `freeRound` is also returned per lane.
 
 ## `POST /game/{sessionKey}/crash/bet`
