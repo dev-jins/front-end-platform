@@ -33,8 +33,6 @@ const setText = (id: string, t: string) => {
 };
 const easeOutQuad = (t: number) => 1 - (1 - t) * (1 - t);
 
-/** Fast amounts the design shows (total bet), when the bet list has them. */
-const FAST_TOTALS = [0.2, 1, 2, 5, 10, 24];
 /** Chip colours by the bet's place in the list: blue, red, green, black, purple. */
 const CHIP_TIERS: [number, string][] = [
     [0, "Blue"],
@@ -129,11 +127,9 @@ export function createNyotaView(session: SlotSession<NyotaState>, init: InitResp
         });
 
     const bet: BetView = {
+        // ponytail: the fan and the phone row fit 6 chips, so a longer server list is sampled evenly; add a +/- stepper
+        // if every bet must be reachable
         fast: (() => {
-            const byValue = FAST_TOTALS.map((v) =>
-                info.bets.findIndex((_, i) => Math.abs(totalOf(i) - v) < 1e-9)
-            ).filter((i) => i >= 0);
-            if (byValue.length >= 2) return byValue;
             const n = info.bets.length;
             return n <= 6 ? [...info.bets.keys()] : [0, 1, 2, 3, 4, 5].map((k) => Math.round((k * (n - 1)) / 5));
         })(),
