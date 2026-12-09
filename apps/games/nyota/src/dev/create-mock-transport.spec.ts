@@ -46,11 +46,10 @@ describe("createMockTransport", () => {
             const second = await act(t, "avalanche");
             expect(second.currentStep).toBe("avalanche");
             expect(second.multiplier).toBeGreaterThan(first.multiplier);
-            expect(second.winLines.reels).toEqual(first.reels); // the next step pays on the grid the cascade left
-            expect(Number(second.totalWin)).toBeGreaterThan(Number(first.totalWin));
-            expect(Number(second.balance.amount)).toBeCloseTo(
-                Number(first.balance.amount) + Number(second.totalWin) - Number(first.totalWin)
-            );
+            // as the server: a step's `reels` is the grid it pays on, the cascade's grid comes with the next step
+            expect(first.reels).toEqual(first.winLines.reels);
+            expect(second.winLines.reels).not.toEqual(first.winLines.reels);
+            expect(Number(second.balance.amount)).toBeCloseTo(Number(first.balance.amount) + Number(second.totalWin));
             return;
         }
         throw new Error("no cascade");
@@ -96,8 +95,12 @@ describe("createMockTransport", () => {
         const t = createMockTransport({ rnd: seeded(5), latency: 0 });
         t.forceNext("bigwin");
         let r = await act(t, "spin", { bet: "0.05", lines: 20 });
-        while (r.nextStep === "avalanche") r = await act(t, "avalanche");
-        expect(Number(r.totalWin)).toBeGreaterThanOrEqual(15);
+        let won = Number(r.totalWin);
+        while (r.nextStep === "avalanche") {
+            r = await act(t, "avalanche");
+            won += Number(r.totalWin); // each step's own win
+        }
+        expect(won).toBeGreaterThanOrEqual(15);
     });
 
     it("refuses a bet not on the list and refills the demo balance when it runs out", async () => {

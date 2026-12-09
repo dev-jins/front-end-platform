@@ -10,15 +10,15 @@ import {
 import { z } from "zod";
 
 /**
- * Nyota's state: the Space Infinity shape (API doc, "Game specific state"). `winLines.reels` is the grid the wins were
- * paid on, `reels` the grid after this step's cascade, so a step is presented on its own: show the wins, drop to `reels`.
+ * Nyota's state: the Space Infinity shape (API doc, "Game specific state"). `reels` and `winLines.reels` are both the grid
+ * this step pays on (seen on the develop API); the grid after its cascade comes with the next, `avalanche`, step.
  */
 export const nyotaStateSchema = z.object({
     reels: z.array(reelSchema),
     bet: numericStringSchema.nullable(),
     lines: z.int().nullable(),
     totalBet: numericStringSchema.nullable(),
-    /** Win of this spin's cascade chain so far (the jackpot's win on a jackpot step). */
+    /** This step's win alone, not the chain's (the jackpot's win on a jackpot step). */
     totalWin: numericStringSchema,
     winLines: z.object({ lines: z.array(winLineSchema), reels: z.array(reelSchema) }),
     mode: modeSchema,
