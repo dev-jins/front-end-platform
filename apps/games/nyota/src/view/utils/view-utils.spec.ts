@@ -45,7 +45,7 @@ describe("view utils", () => {
         const info = readGameInfo(init);
         expect(info.lineCount).toBe(20);
         expect(info.lines[0]).toEqual([1, 1, 1, 1, 1]);
-        expect(info.pays.elder).toEqual([0, 0, 50, 200, 750]);
+        expect(info.pays.man).toEqual([0, 0, 50, 200, 750]);
         expect(info.planets.map((p) => p.symbol)).toEqual(["blue", "green", "yellow", "red"]);
         expect(info.jackpots.map((j) => j.name)).toEqual(["MINI", "MAJOR", "MEGA", "EPIC"]);
         expect(info.money(1250)).toBe("$1,250.00");

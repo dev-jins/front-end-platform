@@ -4,16 +4,16 @@ import type { EngineSpin } from "../types/engine-spin.type";
 // reels 1–3, jackpot on reels 2–4; RTP ≈ 96.5 % by the prototype's simulation. Dev only: the server owns the real maths.
 
 const SYMBOLS = [
-    "cowrie",
-    "drum",
-    "gem",
+    "battery",
+    "tablet",
+    "cube",
     "blue",
     "green",
     "yellow",
     "red",
-    "astro",
-    "queen",
-    "elder",
+    "alien",
+    "woman",
+    "man",
     "wild",
     "bonus",
     "jackpot",
@@ -21,16 +21,16 @@ const SYMBOLS = [
 
 /** × line bet for 3 / 4 / 5 in a row. */
 const PAY: Record<string, [number, number, number]> = {
-    cowrie: [5, 20, 75],
-    drum: [8, 25, 100],
-    gem: [10, 30, 125],
+    battery: [5, 20, 75],
+    tablet: [8, 25, 100],
+    cube: [10, 30, 125],
     blue: [10, 40, 150],
     green: [15, 50, 200],
     yellow: [20, 60, 250],
     red: [25, 75, 300],
-    astro: [30, 100, 400],
-    queen: [40, 150, 500],
-    elder: [50, 200, 750],
+    alien: [30, 100, 400],
+    woman: [40, 150, 500],
+    man: [50, 200, 750],
 };
 
 /** 0-based rows, one per reel. */
@@ -77,31 +77,31 @@ type Weight = number | ((reel: number) => number);
 type Table = { list: [string, number][]; total: number }[];
 
 const W_BASE: Record<string, Weight> = {
-    cowrie: 23,
-    drum: 21,
-    gem: 18,
+    battery: 23,
+    tablet: 21,
+    cube: 18,
     blue: 11,
     green: 10,
     yellow: 9,
     red: 8,
-    astro: 6,
-    queen: 5,
-    elder: 4,
+    alien: 6,
+    woman: 5,
+    man: 4,
     wild: (c) => (c > 0 ? 4 : 0),
     bonus: (c) => (c < 3 ? 7.8 : 0),
     jackpot: (c) => (c > 0 && c < 4 ? 3.4 : 0),
 };
 const W_FS: Record<string, Weight> = {
-    cowrie: 18,
-    drum: 16,
-    gem: 15,
+    battery: 18,
+    tablet: 16,
+    cube: 15,
     blue: 11,
     green: 10,
     yellow: 9,
     red: 8,
-    astro: 7,
-    queen: 6,
-    elder: 5,
+    alien: 7,
+    woman: 6,
+    man: 5,
     wild: (c) => (c > 0 ? 9 : 0),
 };
 
@@ -163,7 +163,7 @@ export function createEngine(rnd: () => number = Math.random) {
                 break;
             }
             if (n < 3) return;
-            const sym = base ?? "elder"; // a run of wilds pays as the top symbol
+            const sym = base ?? "man"; // a run of wilds pays as the top symbol
             const amount = PAY[sym][n - 3] * lineBet * (wild ? 2 : 1) * mult;
             wins.push({ line: li + 1, sym, count: n, amount, cells: L.slice(0, n).map((r, c) => c * 3 + r) });
         });

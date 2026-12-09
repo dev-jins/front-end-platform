@@ -12,11 +12,11 @@ const REFILL = 125_000;
 /** Bet per line in cents; the total is × 20. */
 const BETS = [1, 2, 3, 4, 5, 8, 10, 15, 20, 25, 30, 40, 50, 60, 80, 100, 120];
 const START_GRID = [
-    ["queen", "green", "drum"],
-    ["cowrie", "green", "yellow"],
+    ["woman", "green", "tablet"],
+    ["battery", "green", "yellow"],
     ["bonus", "wild", "jackpot"],
-    ["red", "blue", "elder"],
-    ["drum", "gem", "astro"],
+    ["red", "blue", "man"],
+    ["tablet", "cube", "alien"],
 ];
 
 type Force = "cascade" | "bonus" | "jackpot" | "bigwin";
