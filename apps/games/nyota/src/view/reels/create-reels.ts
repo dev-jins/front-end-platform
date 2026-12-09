@@ -453,10 +453,9 @@ export function createReels(cv: HTMLCanvasElement, opts: { art: (sym: string) =>
                 kick();
             });
         },
-        /** Pops the `removed` cells (reel * 3 + row), then drops the rest and the new symbols of `next` into place. */
-        async cascade(removed: Set<number>, next: string[][], fast: boolean) {
+        /** Pops the `removed` cells (reel * 3 + row), leaving holes until `drop` fills them. */
+        async pop(removed: Set<number>, fast: boolean) {
             const tExp = fast ? 150 : 240;
-            const tFall = fast ? 190 : 300;
             const pops: Promise<void>[] = [];
             cols.forEach((col, c) => {
                 for (const sp of col.sprites) {
@@ -470,6 +469,10 @@ export function createReels(cv: HTMLCanvasElement, opts: { art: (sym: string) =>
                 }
             });
             await Promise.all(pops);
+        },
+        /** After `pop`: the survivors fall and the new symbols of `next` (the top of each column) drop into place. */
+        async drop(removed: Set<number>, next: string[][], fast: boolean) {
+            const tFall = fast ? 190 : 300;
             const falls: Promise<void>[] = [];
             cols.forEach((col, c) => {
                 const keep = col.sprites.filter((sp) => !removed.has(c * 3 + sp.row)).sort((p, q) => p.row - q.row);

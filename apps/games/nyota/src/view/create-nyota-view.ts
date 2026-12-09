@@ -93,6 +93,8 @@ export function createNyotaView(session: SlotSession<NyotaState>, init: InitResp
     let BS = 0;
     /** The win meter: this spin's win, or the free spins' total. */
     let meter = 0;
+    /** Cells the last winning step popped: the next (avalanche) step drops its grid into them. */
+    let popped: Set<number> | null = null;
     let fs: { total: number; left: number; symbol: string; step: number } | null = null;
     let choosing = false;
     let boxes: ReturnType<typeof overlays.chooseBox> | null = null;
@@ -624,8 +626,13 @@ export function createNyotaView(session: SlotSession<NyotaState>, init: InitResp
             }
             return;
         }
+        // `reels` and `winLines.reels` are both the grid this step pays on: the grid after a cascade comes with the next
+        // (avalanche) step, so the winners pop here and the drop waits for that step.
         const grid = reelColumns(st.winLines.reels);
-        const next = reelColumns(st.reels);
+        const holes = popped;
+        popped = null;
+        if (holes) await reels.drop(holes, grid, turbo || RM);
+        else if (st.currentStep === "avalanche") reels.show(grid); // resumed mid-chain
         if (st.currentStep === "spin" || st.currentStep === "freespin") {
             if (st.currentStep === "freespin") {
                 fs = readFs(st) ?? fs;
@@ -658,14 +665,18 @@ export function createNyotaView(session: SlotSession<NyotaState>, init: InitResp
             }
             const win = wins.reduce((a, w) => a + Number(w.win), 0);
             await showWins(cells, lines, win, st.multiplier);
-            await reels.cascade(seen, next, turbo || RM);
-        } else reels.show(next);
+            if (round.nextStep === "avalanche") {
+                await reels.pop(seen, turbo || RM);
+                popped = seen;
+                return;
+            }
+        }
 
         if (round.nextStep === "avalanche") return;
-        if (round.nextStep === "bonus" || round.nextStep === "jackpot") await showTrigger(round.nextStep, next);
+        if (round.nextStep === "bonus" || round.nextStep === "jackpot") await showTrigger(round.nextStep, grid);
         if (!fs) {
-            const won = Number(st.totalWin);
-            if (bigWinTier(won, totalBet())) await overlays.celebrate(won, { totalBet: totalBet(), money });
+            // `totalWin` is this step's win only; the meter holds the whole chain's
+            if (bigWinTier(meter, totalBet())) await overlays.celebrate(meter, { totalBet: totalBet(), money });
             return;
         }
         if (round.nextStep === "freespin") {

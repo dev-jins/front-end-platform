@@ -273,13 +273,12 @@ ol.steps li{margin:6px 0}
 </table></div>
 
 <h2 id="present">Presenting a step</h2>
-<p>The API doc describes Space Infinity's <code>winLines.reels</code> as "reels the win was calculated on". The port reads every step as self-contained:</p>
-<pre>winLines.reels  the grid this step paid on   → spun to (spin / freespin) or already on screen (avalanche)
+<p>Confirmed on the develop API (2026-12-09): <code>reels</code> and <code>winLines.reels</code> are the same grid, the one this step pays on. The grid after a cascade comes with the <i>next</i> step, and <code>totalWin</code> is that step's win alone (the balance is credited per step):</p>
+<pre>winLines.reels  the grid this step pays on   → spun to (spin / freespin) or dropped into the holes (avalanche)
 winLines.lines  the paying lines              → lightning, win frames, popup "+$x  ×mult"
-reels           the grid after the cascade    → winners pop, the rest fall, new symbols drop in from the top
-nextStep        avalanche → the next step pays on exactly this `reels`</pre>
-<p>The view therefore never needs to remember the previous response, and the cascade animation needs nothing from the next one. A step with no wins has <code>winLines.reels == reels</code>. In the prototype's drop order, the new symbols sit on top of the survivors in each column, so they are the first <i>n</i> entries of the column in <code>reels</code>.</p>
-<div class="card"><span class="pill warn">to confirm</span> The doc's own example has both grids identical, so it does not settle what <code>reels</code> is when a step cascades. The mock follows the reading above, and the adapter test parses the doc's example. If the server sends the pre-cascade grid in <code>reels</code> instead, only <code>present()</code> needs to change: animate to the next step's <code>winLines.reels</code>.</div>
+nextStep        avalanche → the winners pop and leave holes; the avalanche step's grid drops into them
+totalWin        this step's win               → the big-win check uses the view's meter (the whole chain)</pre>
+<p>A chain ends on an avalanche step that pays nothing. In each column the new symbols sit on top of the survivors, so they are the first <i>n</i> entries of the column. A reload mid-chain resumes on the avalanche step with no holes, so its grid is shown as is. The dev mock serves the same shape.</p>
 
 <h2 id="view">The view, in detail</h2>
 <h3>Fit and pixels</h3>

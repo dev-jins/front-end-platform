@@ -75,39 +75,36 @@ export function createMockTransport({ rnd = Math.random, latency = 150 } = {}): 
         };
     }
 
-    /** One response per step that pays, or the first step alone when nothing pays. */
+    /**
+     * One response per step of the chain, as the server sends them: `reels` is the grid the step pays on (the grid after
+     * its cascade comes with the next step), `totalWin` that step's win alone. A chain ends on a step that pays nothing.
+     */
     function chain(spin: EngineSpin, currentStep: "spin" | "freespin") {
-        const paying = spin.steps.filter((s) => s.wins.length);
-        const steps = paying.length ? paying : spin.steps.slice(0, 1);
+        const { steps } = spin;
         const last = !fs ? (spin.trigger ?? "spin") : fs.left > 0 ? "freespin" : "spin";
-        let chainWin = 0;
-        return steps.map((s, i) => {
-            chainWin += s.win;
-            const total = chainWin;
-            return () => {
-                balance += s.win;
-                if (fs) fs.win += s.win;
-                grid = s.next;
-                const response = state({
-                    reels: toReels(s.next),
-                    winLines: {
-                        lines: s.wins.map((w) => ({
-                            number: w.line,
-                            symbol: w.sym,
-                            win: money(w.amount),
-                            length: w.count,
-                            direction: "normal",
-                        })),
-                        reels: toReels(s.grid),
-                    },
-                    totalWin: money(total),
-                    multiplier: s.mult,
-                    currentStep: i === 0 ? currentStep : "avalanche",
-                    nextStep: i < steps.length - 1 ? "avalanche" : last,
-                });
-                if (fs?.left === 0 && i === steps.length - 1) fs = null; // the series ends with its last step
-                return response;
-            };
+        return steps.map((s, i) => () => {
+            balance += s.win;
+            if (fs) fs.win += s.win;
+            grid = s.grid;
+            const response = state({
+                reels: toReels(s.grid),
+                winLines: {
+                    lines: s.wins.map((w) => ({
+                        number: w.line,
+                        symbol: w.sym,
+                        win: money(w.amount),
+                        length: w.count,
+                        direction: "normal",
+                    })),
+                    reels: toReels(s.grid),
+                },
+                totalWin: money(s.win),
+                multiplier: s.mult,
+                currentStep: i === 0 ? currentStep : "avalanche",
+                nextStep: i < steps.length - 1 ? "avalanche" : last,
+            });
+            if (fs?.left === 0 && i === steps.length - 1) fs = null; // the series ends with its last step
+            return response;
         });
     }
 
