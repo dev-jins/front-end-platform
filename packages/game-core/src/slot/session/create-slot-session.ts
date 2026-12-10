@@ -149,7 +149,8 @@ export function createSlotSession<S>(options: SlotSessionOptions<S>): SlotSessio
 
         bonus(variant) {
             const variants = get().init?.bonusParameters ?? {};
-            return intent(canPlay("bonus") && variant in variants, () => play("bonus", { variant }));
+            // bonusParameters keys are strings; the API doc example sends the variant as a number
+            return intent(canPlay("bonus") && variant in variants, () => play("bonus", { variant: Number(variant) }));
         },
 
         openFieldItem(col, row) {

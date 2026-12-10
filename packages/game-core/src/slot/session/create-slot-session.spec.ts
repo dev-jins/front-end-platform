@@ -264,7 +264,7 @@ describe("other intents", () => {
         expect(await session.bonus("9")).toBe(false);
         expect(await session.bonus("2")).toBe(true);
         expect(transport.action).toHaveBeenLastCalledWith("bonus", {
-            variant: "2",
+            variant: 2,
             fingerprint: initExample.fingerprint,
         });
     });
